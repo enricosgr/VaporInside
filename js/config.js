@@ -5,6 +5,6 @@
 window.VI_CONFIG = {
   ytKey: '',
   ytChannel: 'UCox3leNQsPqJbHWtqmWoWAw',
-  supabaseUrl: '',
+  supabaseUrl: 'https://pgqnfxzyskinenczyars.supabase.co',
   supabaseAnonKey: '',
 };
