@@ -102,6 +102,13 @@ drop policy if exists "solo admin elimina" on public.product_reviews;
 create policy "solo admin elimina" on public.product_reviews
   for delete to authenticated using (public.is_admin());
 
+-- Permessi di base sulle tabelle (i progetti Supabase recenti non li danno più in automatico).
+-- Le regole RLS qui sopra decidono poi riga per riga cosa è davvero consentito.
+grant usage on schema public to anon, authenticated;
+grant select on public.product_reviews to anon, authenticated;
+grant insert, update, delete on public.product_reviews to authenticated;
+-- Nessun permesso su public.admins: dal sito resta illeggibile e immodificabile.
+
 -- ---------- 3. Foto (archivio pubblico in lettura, scrittura solo admin) ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('review-images', 'review-images', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
