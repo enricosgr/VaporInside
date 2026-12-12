@@ -48,8 +48,14 @@
 
   const cover = (r) => (r.images && r.images[0]) || (youtubeId(r.video_url) ? `https://i.ytimg.com/vi/${youtubeId(r.video_url)}/hqdefault.jpg` : '');
 
-  const configured = !!(cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase);
+  const hasConfig = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
+  const hasLib = !!window.supabase;
+  const configured = hasConfig && hasLib;
+  // Motivo leggibile se il collegamento non è possibile (usato dall'area admin)
+  const configProblem = !hasConfig ? 'manca la configurazione Supabase in js/config.js (prova a ricaricare la pagina con Ctrl+F5)'
+    : !hasLib ? 'il componente del database (js/vendor/supabase-js) non è stato caricato: ricarica la pagina; se il problema resta, disattiva eventuali blocchi pubblicità per questo sito'
+    : '';
   const db = configured ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
 
-  window.VI = { CATEGORIES, catById, esc, stars, youtubeId, price, slugify, paragraphs, cover, db, configured };
+  window.VI = { CATEGORIES, catById, esc, stars, youtubeId, price, slugify, paragraphs, cover, db, configured, configProblem };
 })();

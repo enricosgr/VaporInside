@@ -1,7 +1,7 @@
 // Area riservata: accesso solo per gli amministratori presenti nella tabella "admins".
 // Nessuna registrazione: gli account si creano solo dal pannello di Supabase.
 (() => {
-  const { CATEGORIES, catById, esc, stars, youtubeId, price, slugify, db, configured } = window.VI;
+  const { CATEGORIES, catById, esc, stars, youtubeId, price, slugify, db, configured, configProblem } = window.VI;
   const $ = (id) => document.getElementById(id);
   const BUCKET = 'review-images';
   const MAX_SIDE = 1600;
@@ -16,7 +16,7 @@
   const fail = (el, msg) => { $(el).hidden = !msg; $(el).textContent = msg || ''; };
 
   if (!configured) {
-    notice('Il sito non è ancora collegato al database (manca la configurazione Supabase in js/config.js).', 'error');
+    notice('Impossibile collegarsi al database: ' + configProblem + '.', 'error');
     return;
   }
 

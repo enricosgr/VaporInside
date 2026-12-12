@@ -44,6 +44,9 @@ jobs:
           mkdir _site
           cp -r index.html recensioni-prodotti.html prodotto.html robots.txt admin css js assets data _site/
           touch _site/.nojekyll
+          # Versione nei link a JS/CSS del sito: i browser caricano sempre i file aggiornati
+          V=${GITHUB_SHA::7}
+          find _site -name '*.html' -exec sed -i -E "s#((src|href)=\"(\.\./)?(js|css)/[^\"?]+\.(js|css))\"#\1?v=$V\"#g" {} +
           if [ -n "$YT_BROWSER_KEY" ]; then sed -i "s|ytKey: ''|ytKey: '$YT_BROWSER_KEY'|" _site/js/config.js; fi
         env:
           YT_BROWSER_KEY: ${{ secrets.YOUTUBE_BROWSER_KEY }}
