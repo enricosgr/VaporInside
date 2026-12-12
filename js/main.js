@@ -61,9 +61,22 @@
 
 // ---- YouTube: ultimo video in evidenza + carosello ----
 (async () => {
-  let data;
-  try { data = await (await fetch('data/videos.json', { cache: 'no-cache' })).json(); } catch (e) { return; }
-  const videos = (data && data.videos) || [];
+  // 1) dal vivo: chiede a YouTube gli ultimi video a ogni visita (nessun redeploy necessario)
+  const live = async () => {
+    const { ytKey, ytChannel } = window.VI_CONFIG || {};
+    if (!ytKey || !ytChannel) return [];
+    const url = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=15&playlistId=UU${ytChannel.slice(2)}&key=${ytKey}`;
+    const j = await (await fetch(url)).json();
+    if (j.error) throw new Error(j.error.message);
+    return (j.items || []).map(({ snippet: s }) => ({ id: s.resourceId && s.resourceId.videoId, title: s.title, published: s.publishedAt }))
+      .filter((v) => v.id && v.title !== 'Private video' && v.title !== 'Deleted video');
+  };
+  // 2) riserva: la copia salvata dalla GitHub Action
+  const saved = async () => ((await (await fetch('data/videos.json', { cache: 'no-cache' })).json()).videos || []);
+
+  let videos = [];
+  try { videos = await live(); } catch (e) { console.warn('YouTube live non disponibile:', e.message); }
+  if (!videos.length) { try { videos = await saved(); } catch (e) {} }
   if (!videos.length) return;
 
   const player = document.getElementById('ytPlayer');

@@ -44,6 +44,9 @@ jobs:
           mkdir _site
           cp -r index.html css js assets data _site/
           touch _site/.nojekyll
+          if [ -n "$YT_BROWSER_KEY" ]; then sed -i "s|ytKey: ''|ytKey: '$YT_BROWSER_KEY'|" _site/js/config.js; fi
+        env:
+          YT_BROWSER_KEY: ${{ secrets.YOUTUBE_BROWSER_KEY }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
       - id: deployment
