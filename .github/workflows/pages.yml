@@ -42,7 +42,7 @@ jobs:
       - name: Prepara il sito
         run: |
           mkdir _site
-          cp -r index.html css js assets data _site/
+          cp -r index.html recensioni-prodotti.html prodotto.html robots.txt admin css js assets data _site/
           touch _site/.nojekyll
           if [ -n "$YT_BROWSER_KEY" ]; then sed -i "s|ytKey: ''|ytKey: '$YT_BROWSER_KEY'|" _site/js/config.js; fi
         env:

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recensione | Vapor Inside</title>
+  <meta name="description" content="Recensione prodotto di Vapor Inside, Castelfranco Veneto.">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta property="og:title" content="Recensione | Vapor Inside">
+  <meta property="og:description" content="Recensione prodotto di Vapor Inside, Castelfranco Veneto.">
+  <meta property="og:image" content="assets/logo.png">
+  <link rel="icon" href="assets/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="subpage">
+  <!-- 18+ age gate -->
+  <div class="age-gate" id="ageGate" role="dialog" aria-modal="true" aria-labelledby="ageTitle" hidden>
+    <div class="age-box">
+      <img src="assets/logo.png" alt="" width="96" height="96">
+      <h2 id="ageTitle">Hai almeno 18 anni?</h2>
+      <p>Questo sito contiene informazioni su prodotti contenenti nicotina, riservati ai maggiorenni.</p>
+      <div class="age-actions">
+        <button class="btn btn-primary" id="ageYes">Sì, ho 18 anni</button>
+        <a class="btn btn-ghost" href="https://www.google.it">No, esci</a>
+      </div>
+    </div>
+  </div>
+  <header class="nav scrolled" id="nav">
+    <a href="index.html" class="brand" aria-label="Vapor Inside, torna alla home">
+      <img src="assets/logo.png" alt="" width="44" height="44">
+      <span>Vapor<b>Inside</b></span>
+    </a>
+    <button class="burger" id="burger" aria-label="Apri menu" aria-expanded="false" aria-controls="menu">
+      <span></span><span></span><span></span>
+    </button>
+    <nav class="menu" id="menu">
+      <a href="index.html#chi-siamo">Chi siamo</a>
+      <a href="index.html#prodotti">Prodotti</a>
+      <a href="index.html#video">Video &amp; Live</a>
+      <a href="recensioni-prodotti.html" aria-current="page">Recensioni prodotti</a>
+      <a href="index.html#recensioni">Opinioni</a>
+      <a href="index.html#contatti">Contatti</a>
+      <a href="index.html#contatti" class="btn btn-primary btn-sm">Vieni a trovarci</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="page-hero compact">
+      <div class="container">
+        <nav class="crumbs" id="crumbs" aria-label="Percorso"><a href="index.html">Home</a><span>›</span><a href="recensioni-prodotti.html">Recensioni prodotti</a></nav>
+      </div>
+    </section>
+
+    <section class="section pt-0">
+      <div class="container">
+        <p class="state" id="state">Caricamento…</p>
+        <article class="review" id="review" hidden></article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>© <span id="year"></span> Vapor Inside · Castelfranco Veneto (TV)</p>
+      <p class="small">Vendita riservata ai maggiorenni. I prodotti contenenti nicotina creano dipendenza.</p>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="js/reviews-common.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/review-detail.js"></script>
+</body>
+</html>

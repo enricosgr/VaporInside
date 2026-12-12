@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recensioni prodotti | Vapor Inside</title>
+  <meta name="description" content="Le recensioni di Vapor Inside su sigarette elettroniche, atomizzatori, box e liquidi: pro, contro, voto e video.">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta property="og:title" content="Recensioni prodotti | Vapor Inside">
+  <meta property="og:description" content="Le recensioni di Vapor Inside su sigarette elettroniche, atomizzatori, box e liquidi: pro, contro, voto e video.">
+  <meta property="og:image" content="assets/logo.png">
+  <link rel="icon" href="assets/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="subpage">
+  <!-- 18+ age gate -->
+  <div class="age-gate" id="ageGate" role="dialog" aria-modal="true" aria-labelledby="ageTitle" hidden>
+    <div class="age-box">
+      <img src="assets/logo.png" alt="" width="96" height="96">
+      <h2 id="ageTitle">Hai almeno 18 anni?</h2>
+      <p>Questo sito contiene informazioni su prodotti contenenti nicotina, riservati ai maggiorenni.</p>
+      <div class="age-actions">
+        <button class="btn btn-primary" id="ageYes">Sì, ho 18 anni</button>
+        <a class="btn btn-ghost" href="https://www.google.it">No, esci</a>
+      </div>
+    </div>
+  </div>
+  <header class="nav scrolled" id="nav">
+    <a href="index.html" class="brand" aria-label="Vapor Inside, torna alla home">
+      <img src="assets/logo.png" alt="" width="44" height="44">
+      <span>Vapor<b>Inside</b></span>
+    </a>
+    <button class="burger" id="burger" aria-label="Apri menu" aria-expanded="false" aria-controls="menu">
+      <span></span><span></span><span></span>
+    </button>
+    <nav class="menu" id="menu">
+      <a href="index.html#chi-siamo">Chi siamo</a>
+      <a href="index.html#prodotti">Prodotti</a>
+      <a href="index.html#video">Video &amp; Live</a>
+      <a href="recensioni-prodotti.html" aria-current="page">Recensioni prodotti</a>
+      <a href="index.html#recensioni">Opinioni</a>
+      <a href="index.html#contatti">Contatti</a>
+      <a href="index.html#contatti" class="btn btn-primary btn-sm">Vieni a trovarci</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <nav class="crumbs" id="crumbs" aria-label="Percorso"><a href="index.html">Home</a><span>›</span><span>Recensioni prodotti</span></nav>
+        <p class="eyebrow" id="pageEyebrow">Recensioni prodotti</p>
+        <h1 id="pageTitle">Provati per voi</h1>
+        <p class="lead" id="pageLead">Scegli una categoria e leggi le nostre recensioni: voto, pro e contro e, quando c'è, il video completo.</p>
+      </div>
+    </section>
+
+    <section class="section pt-0">
+      <div class="container">
+        <div class="cat-grid" id="catGrid"></div>
+
+        <div id="catView" hidden>
+          <div class="cat-tabs" id="catTabs" role="tablist" aria-label="Categorie"></div>
+          <div class="toolbar">
+            <label class="field search">
+              <span class="sr-only">Cerca un prodotto</span>
+              <input type="search" id="q" placeholder="Cerca per nome o marca…" autocomplete="off">
+            </label>
+            <label class="field">
+              <span class="sr-only">Ordina</span>
+              <select id="sort">
+                <option value="recent">Più recenti</option>
+                <option value="rating">Voto più alto</option>
+                <option value="name">Nome A–Z</option>
+              </select>
+            </label>
+          </div>
+          <div class="product-grid" id="products"></div>
+        </div>
+
+        <p class="state" id="state" hidden></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>© <span id="year"></span> Vapor Inside · Castelfranco Veneto (TV)</p>
+      <p class="small">Vendita riservata ai maggiorenni. I prodotti contenenti nicotina creano dipendenza.</p>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="js/reviews-common.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/reviews-list.js"></script>
+</body>
+</html>

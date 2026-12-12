@@ -1,7 +1,7 @@
 (() => {
   // Age gate
   const gate = document.getElementById('ageGate');
-  let ok = false;
+  let ok = !gate;
   try { ok = localStorage.getItem('vi-age-ok') === '1'; } catch (e) {}
   if (!ok) {
     gate.hidden = false;
@@ -31,11 +31,13 @@
     // breve animazione di "tocco" prima di chiudere e scorrere alla sezione
     e.preventDefault();
     a.classList.add('tapped');
-    const target = document.querySelector(a.getAttribute('href'));
+    const href = a.getAttribute('href');
+    const target = href.startsWith('#') ? document.querySelector(href) : null;
     setTimeout(() => {
       a.classList.remove('tapped');
+      if (!href.startsWith('#')) { location.href = href; return; } // link verso un'altra pagina
       setMenu(false);
-      if (target) { target.scrollIntoView({ behavior: 'smooth' }); history.replaceState(null, '', a.getAttribute('href')); }
+      if (target) { target.scrollIntoView({ behavior: 'smooth' }); history.replaceState(null, '', href); }
     }, 380);
   }));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
@@ -48,19 +50,22 @@
   }, { threshold: 0.15 });
   document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
 
-  document.getElementById('year').textContent = new Date().getFullYear();
+  const year = document.getElementById('year');
+  if (year) year.textContent = new Date().getFullYear();
 })();
 
 // ---- Brand marquee ----
 (() => {
   const BRANDS = ['Vaporesso', 'GeekVape', 'Voopoo', 'SMOK', 'Aspire', 'Eleaf', 'Innokin', 'Lost Vape', 'Uwell', 'Vandy Vape', 'Dovpo', 'Hellvape', 'Wotofo', 'Freemax', 'OXVA', 'Joyetech', 'Justfog', 'Steam Crave', 'BP Mods', 'Dotmod', 'Suprem-e', 'Flavourart', 'Dea Flavor', 'Azhad\'s Elixirs', 'Valkiria', 'Svapo Wave', 'Enjoy Svapo', 'La Tabaccheria', 'Vaporart', 'Seven Wonders', 'Blendfeel', 'TNT Vape', 'Clamour Vape', 'Angolo della Guancia'];
   const track = document.getElementById('brandTrack');
+  if (!track) return;
   const items = BRANDS.map((b) => `<li>${b}</li>`).join('');
   track.innerHTML = items + items.replace(/<li>/g, '<li aria-hidden="true">'); // doppio per scorrimento continuo
 })();
 
 // ---- YouTube: ultimo video in evidenza + carosello ----
 (async () => {
+  if (!document.getElementById('ytPlayer')) return;
   // 1) dal vivo: chiede a YouTube gli ultimi video a ogni visita (nessun redeploy necessario)
   const live = async () => {
     const { ytKey, ytChannel } = window.VI_CONFIG || {};
@@ -117,6 +122,7 @@
 
 // ---- Recensioni Google + dati di contatto ----
 (async () => {
+  if (!document.getElementById('gRating')) return;
   let g;
   try { g = await (await fetch('data/reviews.json', { cache: 'no-cache' })).json(); } catch (e) { return; }
   if (!g || !g.placeId) return;

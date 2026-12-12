@@ -1,3 +1,10 @@
-// Generato in fase di pubblicazione dalla GitHub Action (secret YOUTUBE_BROWSER_KEY).
-// Chiave pubblica: va limitata ai referrer del sito e alla sola YouTube Data API v3.
-window.VI_CONFIG = { ytKey: '', ytChannel: 'UCox3leNQsPqJbHWtqmWoWAw' };
+// ytKey: generato in fase di pubblicazione dalla GitHub Action (secret YOUTUBE_BROWSER_KEY),
+//        chiave pubblica limitata ai referrer del sito e alla sola YouTube Data API v3.
+// supabaseUrl / supabaseAnonKey: dati PUBBLICI del progetto Supabase (Settings → API).
+//        La sicurezza è garantita dalle regole del database (supabase/schema.sql), non dalla chiave.
+window.VI_CONFIG = {
+  ytKey: '',
+  ytChannel: 'UCox3leNQsPqJbHWtqmWoWAw',
+  supabaseUrl: '',
+  supabaseAnonKey: '',
+};

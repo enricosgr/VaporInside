@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Area riservata | Vapor Inside</title>
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="icon" href="../assets/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="admin">
+  <header class="admin-bar">
+    <a href="../index.html" class="brand" aria-label="Vapor Inside, vai al sito">
+      <img src="../assets/logo.png" alt="" width="40" height="40">
+      <span>Vapor<b>Inside</b> <small class="admin-tag">Area riservata</small></span>
+    </a>
+    <div class="admin-user" id="userBox" hidden>
+      <span id="userName"></span>
+      <button type="button" class="btn btn-ghost btn-sm" id="logout">Esci</button>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <p class="notice" id="notice" role="status" hidden></p>
+
+    <!-- Login: solo accesso, nessuna registrazione né recupero password -->
+    <section class="login-box" id="loginView" hidden>
+      <img src="../assets/logo.png" alt="" width="84" height="84">
+      <h1>Area riservata</h1>
+      <p>Accesso consentito solo agli amministratori del sito.</p>
+      <form id="loginForm" autocomplete="on">
+        <label class="field"><span>Email</span><input type="email" id="email" autocomplete="username" required></label>
+        <label class="field"><span>Password</span><input type="password" id="password" autocomplete="current-password" required></label>
+        <button class="btn btn-primary" type="submit" id="loginBtn">Accedi</button>
+      </form>
+      <p class="form-error" id="loginError" role="alert" hidden></p>
+    </section>
+
+    <!-- Elenco recensioni -->
+    <section id="listView" hidden>
+      <div class="admin-head">
+        <h1>Recensioni prodotti</h1>
+        <button type="button" class="btn btn-primary" id="newBtn">+ Nuova recensione</button>
+      </div>
+      <div class="toolbar">
+        <label class="field"><span class="sr-only">Categoria</span>
+          <select id="filterCat"><option value="">Tutte le categorie</option></select>
+        </label>
+        <label class="field search"><span class="sr-only">Cerca</span>
+          <input type="search" id="filterQ" placeholder="Cerca per nome o marca…">
+        </label>
+      </div>
+      <div class="admin-list" id="list"></div>
+    </section>
+
+    <!-- Modulo -->
+    <section id="formView" hidden>
+      <div class="admin-head">
+        <h1 id="formTitle">Nuova recensione</h1>
+        <button type="button" class="btn btn-ghost btn-sm" id="cancelBtn">← Torna all'elenco</button>
+      </div>
+      <form id="reviewForm" class="review-form" novalidate>
+        <div class="form-grid">
+          <label class="field"><span>Categoria *</span><select id="fCategory" required></select></label>
+          <label class="field"><span>Nome prodotto *</span><input id="fName" required maxlength="120" placeholder="es. Vaporesso XROS 4"></label>
+          <label class="field"><span>Marca</span><input id="fBrand" maxlength="60" placeholder="es. Vaporesso"></label>
+          <label class="field"><span>Prezzo in negozio (€)</span><input id="fPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="es. 34.90"></label>
+        </div>
+
+        <fieldset class="field rating-input">
+          <legend>Voto *</legend>
+          <div class="rating-stars" id="fRating">
+            <input type="radio" name="rating" id="r5" value="5"><label for="r5" title="5 stelle">★</label>
+            <input type="radio" name="rating" id="r4" value="4"><label for="r4" title="4 stelle">★</label>
+            <input type="radio" name="rating" id="r3" value="3"><label for="r3" title="3 stelle">★</label>
+            <input type="radio" name="rating" id="r2" value="2"><label for="r2" title="2 stelle">★</label>
+            <input type="radio" name="rating" id="r1" value="1"><label for="r1" title="1 stella">★</label>
+          </div>
+        </fieldset>
+
+        <div class="switches">
+          <label class="switch"><input type="checkbox" id="fAvailable" checked><span></span> Disponibile in negozio</label>
+          <label class="switch"><input type="checkbox" id="fPublished" checked><span></span> Pubblicata (visibile sul sito)</label>
+        </div>
+
+        <div class="form-grid">
+          <label class="field"><span>Pro <small>(uno per riga)</small></span><textarea id="fPros" rows="5" placeholder="Ottima autonomia&#10;Gusto molto pulito"></textarea></label>
+          <label class="field"><span>Contro <small>(uno per riga)</small></span><textarea id="fCons" rows="5" placeholder="Pod non trasparente"></textarea></label>
+        </div>
+
+        <label class="field"><span>Recensione <small>(lascia una riga vuota per iniziare un nuovo paragrafo)</small></span>
+          <textarea id="fBody" rows="12"></textarea></label>
+
+        <label class="field"><span>Video YouTube <small>(facoltativo: incolla il link del video)</small></span>
+          <input id="fVideo" type="url" placeholder="https://www.youtube.com/watch?v=…"></label>
+        <p class="hint" id="videoHint"></p>
+        <div class="video-preview" id="videoPreview" hidden></div>
+
+        <div class="field">
+          <span>Foto <small>(facoltative, JPG/PNG/WebP – la prima è la copertina)</small></span>
+          <div class="photo-list" id="photos"></div>
+          <label class="btn btn-ghost btn-sm photo-add">+ Aggiungi foto<input type="file" id="fPhotos" accept="image/jpeg,image/png,image/webp" multiple hidden></label>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="saveBtn">Salva recensione</button>
+          <a class="btn btn-ghost" id="viewLink" href="#" target="_blank" rel="noopener" hidden>Vedi sul sito ↗</a>
+        </div>
+        <p class="form-error" id="formError" role="alert" hidden></p>
+      </form>
+    </section>
+  </main>
+
+  <script src="../js/config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="../js/reviews-common.js"></script>
+  <script src="../js/admin.js"></script>
+</body>
+</html>
