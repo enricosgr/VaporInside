@@ -45,3 +45,17 @@ Campi: categoria, nome, marca, prezzo, voto, disponibilità, pro/contro (uno per
 Con l'interruttore **Pubblicata** una recensione si può tenere in bozza.
 
 Nota: un progetto Supabase gratuito va in pausa dopo 7 giorni senza alcuna attività; le visite al sito lo tengono attivo.
+
+## Sicurezza, backup e privacy (aggiornamento 2)
+- **Database**: per i progetti già creati esegui una volta `supabase/migration-2.sql` (SQL Editor → Run). Aggiunge cestino e
+  miniature, nasconde ai visitatori gli ID degli amministratori, aggiunge la funzione di backup e separa le regole di lettura
+  (i visitatori non usano più `is_admin()`, che resta riservata agli utenti autenticati).
+- **Cestino**: "Sposta nel cestino" nasconde la recensione dal sito; si ripristina o si elimina definitivamente (doppia conferma)
+  attivando l'interruttore **Cestino** nell'area riservata.
+- **Backup**: pulsante **⤓ Scarica backup** nell'area riservata (file JSON con tutte le recensioni, bozze e cestino compresi,
+  ed elenco delle foto). Il piano gratuito di Supabase non fa backup: scaricane uno almeno una volta al mese.
+- **Foto**: ridotte a 1200 px (~150 KB) + miniatura di copertina 480 px (~30 KB) per la griglia, per restare nei 5 GB/mese
+  di traffico gratuito di Supabase.
+- **Privacy**: font ospitati sul sito (`assets/fonts`, licenza OFL); Google Maps e YouTube si caricano solo dopo il clic del
+  visitatore (`js/consent.js`); pagina `privacy.html` (completare i campi `[DA COMPLETARE]`).
+- **Content-Security-Policy** su tutte le pagine; l'area riservata non funziona se incorniciata da un altro sito.

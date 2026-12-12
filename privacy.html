@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://pgqnfxzyskinenczyars.supabase.co; connect-src 'self' https://pgqnfxzyskinenczyars.supabase.co https://www.googleapis.com; frame-src https://www.youtube-nocookie.com https://www.google.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy e cookie | Vapor Inside</title>
+  <meta name="description" content="Informativa privacy e cookie del sito Vapor Inside.">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta property="og:title" content="Privacy e cookie | Vapor Inside">
+  <meta property="og:description" content="Informativa privacy e cookie del sito Vapor Inside.">
+  <meta property="og:image" content="assets/logo.png">
+  <link rel="icon" href="assets/logo.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="subpage">
+  <!-- 18+ age gate -->
+  <div class="age-gate" id="ageGate" role="dialog" aria-modal="true" aria-labelledby="ageTitle" hidden>
+    <div class="age-box">
+      <img src="assets/logo.png" alt="" width="96" height="96">
+      <h2 id="ageTitle">Hai almeno 18 anni?</h2>
+      <p>Questo sito contiene informazioni su prodotti contenenti nicotina, riservati ai maggiorenni.</p>
+      <div class="age-actions">
+        <button class="btn btn-primary" id="ageYes">Sì, ho 18 anni</button>
+        <a class="btn btn-ghost" href="https://www.google.it">No, esci</a>
+      </div>
+    </div>
+  </div>
+  <header class="nav scrolled" id="nav">
+    <a href="index.html" class="brand" aria-label="Vapor Inside, torna alla home">
+      <img src="assets/logo.png" alt="" width="44" height="44">
+      <span>Vapor<b>Inside</b></span>
+    </a>
+    <button class="burger" id="burger" aria-label="Apri menu" aria-expanded="false" aria-controls="menu">
+      <span></span><span></span><span></span>
+    </button>
+    <nav class="menu" id="menu">
+      <a href="index.html#chi-siamo">Chi siamo</a>
+      <a href="index.html#prodotti">Prodotti</a>
+      <a href="index.html#video">Video &amp; Live</a>
+      <a href="recensioni-prodotti.html">Recensioni prodotti</a>
+      <a href="index.html#recensioni">Opinioni</a>
+      <a href="index.html#contatti">Contatti</a>
+      <a href="index.html#contatti" class="btn btn-primary btn-sm">Vieni a trovarci</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="page-hero compact">
+      <div class="container">
+        <nav class="crumbs" aria-label="Percorso"><a href="index.html">Home</a><span>›</span><span>Privacy e cookie</span></nav>
+        <p class="eyebrow">Informativa</p>
+        <h1>Privacy e cookie</h1>
+        <p class="lead">Ultimo aggiornamento: [DA COMPLETARE: data]</p>
+      </div>
+    </section>
+
+    <section class="section pt-0">
+      <div class="container legal">
+        <h2>Titolare del trattamento</h2>
+        <p>[DA COMPLETARE: ragione sociale / nome e cognome del titolare], [DA COMPLETARE: indirizzo], Castelfranco Veneto (TV) –
+          P.IVA [DA COMPLETARE] – email: [DA COMPLETARE].</p>
+
+        <h2>Cosa raccogliamo</h2>
+        <p>Questo sito <strong>non usa cookie di profilazione né strumenti di statistica</strong> e non contiene moduli per inviare dati personali.
+          Il server che ospita il sito (GitHub Pages, GitHub Inc.) può registrare in modo tecnico l'indirizzo IP dei visitatori per motivi di sicurezza.</p>
+
+        <h2>Dati salvati nel tuo browser</h2>
+        <p>Salviamo nel tuo browser (archiviazione locale, non cookie) solo informazioni tecniche necessarie al funzionamento:</p>
+        <ul>
+          <li>la conferma di avere almeno 18 anni, per non richiederla a ogni visita;</li>
+          <li>la tua scelta di caricare o meno i contenuti di Google e YouTube (vedi sotto).</li>
+        </ul>
+        <p>Questi dati restano sul tuo dispositivo e non vengono inviati a noi.</p>
+
+        <h2>Contenuti di terze parti (Google Maps e YouTube)</h2>
+        <p>La mappa e i video sono forniti da Google (Google Maps, YouTube). <strong>Vengono caricati solo se clicchi sul pulsante</strong>
+          che compare al loro posto: da quel momento il tuo browser si collega ai server di Google, che può trattare dati come l'indirizzo IP
+          e impostare cookie secondo la propria <a href="https://policies.google.com/privacy?hl=it" target="_blank" rel="noopener">informativa privacy</a>.
+          I video usano la modalità di privacy avanzata di YouTube (youtube-nocookie.com).</p>
+        <p>La tua scelta viene ricordata su questo dispositivo. Puoi revocarla in qualsiasi momento:</p>
+        <p><button type="button" class="btn btn-ghost" id="revokeConsent">Revoca il consenso a Google e YouTube</button>
+          <span class="hint" id="consentState"></span></p>
+
+        <h2>Recensioni dei prodotti</h2>
+        <p>Le recensioni sono scritte dal negozio e salvate su Supabase (Supabase Inc.), che ospita il database del sito.
+          La lettura delle recensioni non richiede alcun dato da parte tua. L'accesso all'area riservata è limitato agli amministratori del sito.</p>
+
+        <h2>Link a social network</h2>
+        <p>I link a Instagram, Facebook e YouTube aprono i rispettivi siti, che trattano i dati secondo le proprie informative.
+          Prima del clic non viene trasmesso alcun dato.</p>
+
+        <h2>I tuoi diritti</h2>
+        <p>Puoi chiedere in qualsiasi momento l'accesso, la rettifica o la cancellazione dei tuoi dati personali, scrivendo a [DA COMPLETARE: email].
+          Hai inoltre il diritto di proporre reclamo al <a href="https://www.garanteprivacy.it" target="_blank" rel="noopener">Garante per la protezione dei dati personali</a>.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>© <span id="year"></span> Vapor Inside · Castelfranco Veneto (TV)</p>
+      <p class="small">Vendita riservata ai maggiorenni. I prodotti contenenti nicotina creano dipendenza.</p>
+      <p class="small"><a href="privacy.html">Privacy e cookie</a></p>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/consent.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/privacy.js"></script>
+</body>
+</html>

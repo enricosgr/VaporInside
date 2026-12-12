@@ -2,6 +2,7 @@
 -- Vapor Inside – Recensioni prodotti
 -- Da eseguire UNA VOLTA in Supabase → SQL Editor → New query → Run.
 -- Si può rieseguire senza danni (crea solo ciò che manca).
+-- Progetto già creato con una versione precedente? Esegui invece supabase/migration-2.sql.
 -- =====================================================================
 
 -- ---------- 1. Amministratori (solo 2: proprietario del progetto + gestore) ----------
@@ -23,7 +24,7 @@ as $$
   select exists (select 1 from public.admins where user_id = auth.uid());
 $$;
 revoke all on function public.is_admin() from public;
-grant execute on function public.is_admin() to anon, authenticated;
+grant execute on function public.is_admin() to authenticated;
 
 -- Nomi dei due amministratori (per "scritta da / modificata da"): restituisce righe solo a un admin.
 create or replace function public.admin_labels()
@@ -57,7 +58,9 @@ create table if not exists public.product_reviews (
   video_url    text,
   images       text[] not null default '{}',
   available    boolean not null default true,
-  published    boolean not null default true
+  published    boolean not null default true,
+  deleted_at   timestamptz,          -- valorizzata = nel cestino
+  thumb_url    text                  -- miniatura leggera della copertina
 );
 create index if not exists product_reviews_category_idx on public.product_reviews (category, published);
 
@@ -87,8 +90,14 @@ create trigger product_reviews_stamp
 alter table public.product_reviews enable row level security;
 
 drop policy if exists "lettura pubblica delle recensioni pubblicate" on public.product_reviews;
-create policy "lettura pubblica delle recensioni pubblicate" on public.product_reviews
-  for select using (published = true or public.is_admin());
+drop policy if exists "visitatori: solo recensioni pubblicate" on public.product_reviews;
+drop policy if exists "utenti autenticati: pubblicate, e tutto per gli admin" on public.product_reviews;
+-- Visitatori: regola semplice, senza chiamare is_admin() (che ai visitatori non serve).
+create policy "visitatori: solo recensioni pubblicate" on public.product_reviews
+  for select to anon using (published = true and deleted_at is null);
+-- Utenti autenticati: le pubblicate; gli amministratori vedono anche bozze e cestino.
+create policy "utenti autenticati: pubblicate, e tutto per gli admin" on public.product_reviews
+  for select to authenticated using ((published = true and deleted_at is null) or public.is_admin());
 
 drop policy if exists "solo admin inserisce" on public.product_reviews;
 create policy "solo admin inserisce" on public.product_reviews
@@ -105,9 +114,26 @@ create policy "solo admin elimina" on public.product_reviews
 -- Permessi di base sulle tabelle (i progetti Supabase recenti non li danno più in automatico).
 -- Le regole RLS qui sopra decidono poi riga per riga cosa è davvero consentito.
 grant usage on schema public to anon, authenticated;
-grant select on public.product_reviews to anon, authenticated;
+-- I visitatori leggono solo le colonne pubbliche (non gli ID degli amministratori).
+grant select (id, created_at, updated_at, slug, category, product_name, brand, price, rating,
+              pros, cons, body, video_url, images, thumb_url, available, published, deleted_at)
+  on public.product_reviews to anon;
+grant select on public.product_reviews to authenticated;
 grant insert, update, delete on public.product_reviews to authenticated;
 -- Nessun permesso su public.admins: dal sito resta illeggibile e immodificabile.
+
+-- Backup completo (bozze e cestino compresi): solo per gli amministratori.
+create or replace function public.export_reviews()
+returns setof public.product_reviews
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select * from public.product_reviews where public.is_admin() order by created_at;
+$$;
+revoke all on function public.export_reviews() from public;
+grant execute on function public.export_reviews() to authenticated;
 
 -- ---------- 3. Foto (archivio pubblico in lettura, scrittura solo admin) ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

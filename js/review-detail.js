@@ -9,7 +9,9 @@
   if (!configured) { state(`Le recensioni saranno disponibili a breve.<br><br>${back}`); return; }
   if (!slug) { state(`Recensione non trovata.<br><br>${back}`); return; }
 
-  const { data: r, error } = await db.from('product_reviews').select('*').eq('slug', slug).eq('published', true).maybeSingle();
+  const cols = 'id, created_at, updated_at, slug, category, product_name, brand, price, rating, pros, cons, body, video_url, images, available';
+  let { data: r, error } = await db.from('product_reviews').select(cols).eq('slug', slug).eq('published', true).is('deleted_at', null).maybeSingle();
+  if (error && error.code === '42703') ({ data: r, error } = await db.from('product_reviews').select(cols).eq('slug', slug).eq('published', true).maybeSingle());
   if (error) { state(`Impossibile caricare la recensione. Riprova più tardi.<br><br>${back}`); console.warn(error); return; }
   if (!r) { state(`Questa recensione non esiste o non è più disponibile.<br><br>${back}`); return; }
 
@@ -35,7 +37,7 @@
             ${imgs.length > 1 ? `<div class="gallery-thumbs">${imgs.map((u, i) => `
               <button type="button" class="gthumb" data-src="${esc(u)}" aria-label="Foto ${i + 1}" aria-current="${i === 0}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
           </div>`
-        : vid ? `<div class="yt-frame"><iframe src="https://www.youtube-nocookie.com/embed/${vid}?rel=0" title="${esc(r.product_name)} – video recensione" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`
+        : vid ? '<div class="yt-frame" data-video></div>'
         : `<div class="media-placeholder">${cat ? cat.icon : ''}</div>`}
       </div>
       <div class="review-info">
@@ -63,12 +65,18 @@
     ${vid && imgs.length ? `
     <div class="review-video">
       <h2>Video recensione</h2>
-      <div class="yt-frame"><iframe src="https://www.youtube-nocookie.com/embed/${vid}?rel=0" title="${esc(r.product_name)} – video recensione" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>
+      <div class="yt-frame" data-video></div>
     </div>` : ''}
 
     <div class="review-foot">
       <a class="btn btn-ghost" href="recensioni-prodotti.html?cat=${r.category}">← Altre recensioni: ${esc(cat ? cat.name : '')}</a>
     </div>`;
+
+  document.querySelectorAll('[data-video]').forEach((el) => window.VIConsent.frame(el, {
+    src: `https://www.youtube-nocookie.com/embed/${vid}?rel=0`, title: `${r.product_name} – video recensione`,
+    label: '▶ Guarda la video recensione', service: 'YouTube (Google)',
+    allow: 'accelerometer; encrypted-media; gyroscope; picture-in-picture',
+  }));
 
   state('');
   $('review').hidden = false;

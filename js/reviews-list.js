@@ -10,10 +10,16 @@
   if (!configured) { showState('Le recensioni saranno disponibili a breve.'); return; }
 
   // Carico i campi necessari per tutte le categorie in una sola richiesta (pochi KB).
-  const { data, error } = await db.from('product_reviews')
-    .select('slug, category, product_name, brand, price, rating, images, video_url, available, created_at')
-    .eq('published', true)
-    .order('created_at', { ascending: false });
+  // Esclude bozze e cestino anche se nel browser c'è una sessione da amministratore.
+  const fetchAll = (legacy) => {
+    let q = db.from('product_reviews')
+      .select(`slug, category, product_name, brand, price, rating, images, ${legacy ? '' : 'thumb_url, '}video_url, available, created_at`)
+      .eq('published', true);
+    if (!legacy) q = q.is('deleted_at', null);
+    return q.order('created_at', { ascending: false });
+  };
+  let { data, error } = await fetchAll(false);
+  if (error && error.code === '42703') ({ data, error } = await fetchAll(true)); // database non ancora aggiornato (migration-2.sql)
   if (error) { showState('Impossibile caricare le recensioni in questo momento. Riprova più tardi.'); console.warn(error); return; }
   const all = data || [];
   const count = (id) => all.filter((r) => r.category === id).length;

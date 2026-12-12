@@ -1,10 +1,15 @@
 // Area riservata: accesso solo per gli amministratori presenti nella tabella "admins".
 // Nessuna registrazione: gli account si creano solo dal pannello di Supabase.
 (() => {
+  // Protezione anti-incorniciamento (clickjacking): la pagina non funziona dentro un iframe di un altro sito.
+  if (window.top !== window.self) { document.documentElement.innerHTML = ''; return; }
+
   const { CATEGORIES, catById, esc, stars, youtubeId, price, slugify, db, configured, configProblem } = window.VI;
   const $ = (id) => document.getElementById(id);
   const BUCKET = 'review-images';
-  const MAX_SIDE = 1600;
+  const MAX_SIDE = 1200;   // foto: lato lungo max (≈150 KB)
+  const THUMB_SIDE = 480;  // miniatura copertina per la griglia (≈30 KB)
+  const MIGRATION_HINT = ' – il database va aggiornato: esegui supabase/migration-2.sql nell\'SQL Editor di Supabase.';
 
   const views = ['loginView', 'listView', 'formView'];
   const show = (v) => views.forEach((id) => { $(id).hidden = id !== v; });
@@ -70,44 +75,60 @@
     if (error) { notice('Errore nel caricamento delle recensioni: ' + error.message, 'error'); return; }
     reviews = data || [];
     renderList();
+    renderBackupInfo();
   }
 
   function renderList() {
     const cat = $('filterCat').value;
     const q = $('filterQ').value.trim().toLowerCase();
-    const list = reviews.filter((r) => (!cat || r.category === cat) && (!q || `${r.product_name} ${r.brand || ''}`.toLowerCase().includes(q)));
+    const trash = $('showTrash').checked;
+    const inTrash = reviews.filter((r) => r.deleted_at).length;
+    $('trashCount').textContent = inTrash ? `(${inTrash})` : '';
+    const list = reviews.filter((r) => !!r.deleted_at === trash && (!cat || r.category === cat) && (!q || `${r.product_name} ${r.brand || ''}`.toLowerCase().includes(q)));
     $('list').innerHTML = list.length ? list.map((r) => `
       <article class="admin-row" data-id="${r.id}">
         <div class="admin-row-main">
           <span class="tag">${esc((catById(r.category) || {}).name || r.category)}</span>
-          ${r.published ? '' : '<span class="tag tag-no">Bozza</span>'}
+          ${r.deleted_at ? `<span class="tag tag-no">Nel cestino dal ${when(r.deleted_at)}</span>` : r.published ? '' : '<span class="tag tag-no">Bozza</span>'}
           <h2>${esc(r.product_name)} ${r.brand ? `<small>${esc(r.brand)}</small>` : ''}</h2>
           <div class="admin-row-meta">${stars(r.rating)} ${r.price != null ? price(r.price) : ''} ${r.video_url ? '· ▶ video' : ''} ${(r.images || []).length ? `· ${r.images.length} foto` : ''}</div>
           <p class="admin-row-by">Scritta da ${esc(who(r.created_by))} il ${when(r.created_at)} · ultima modifica di ${esc(who(r.updated_by))} il ${when(r.updated_at)}</p>
         </div>
-        <div class="admin-row-actions">
+        <div class="admin-row-actions">${r.deleted_at ? `
+          <button type="button" class="btn btn-ghost btn-sm" data-act="restore">Ripristina</button>
+          <button type="button" class="btn btn-danger btn-sm" data-act="purge">Elimina definitivamente</button>` : `
           <label class="switch" title="Visibile sul sito"><input type="checkbox" data-act="publish" ${r.published ? 'checked' : ''}><span></span> Pubblicata</label>
           <a class="btn btn-ghost btn-sm" href="../prodotto.html?p=${encodeURIComponent(r.slug)}" target="_blank" rel="noopener">Vedi</a>
           <button type="button" class="btn btn-ghost btn-sm" data-act="edit">Modifica</button>
-          <button type="button" class="btn btn-danger btn-sm" data-act="delete">Elimina</button>
+          <button type="button" class="btn btn-danger btn-sm" data-act="delete">Sposta nel cestino</button>`}
         </div>
       </article>`).join('')
-      : `<p class="state">${reviews.length ? 'Nessuna recensione corrisponde ai filtri.' : 'Non ci sono ancora recensioni. Crea la prima con "+ Nuova recensione".'}</p>`;
+      : `<p class="state">${trash ? 'Il cestino è vuoto.' : reviews.length ? 'Nessuna recensione corrisponde ai filtri.' : 'Non ci sono ancora recensioni. Crea la prima con "+ Nuova recensione".'}</p>`;
   }
   $('filterCat').addEventListener('change', renderList);
   $('filterQ').addEventListener('input', renderList);
+  $('showTrash').addEventListener('change', renderList);
 
   $('list').addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-act]');
     if (!btn || btn.dataset.act === 'publish') return;
     const r = reviews.find((x) => x.id === btn.closest('.admin-row').dataset.id);
     if (btn.dataset.act === 'edit') openForm(r);
-    if (btn.dataset.act === 'delete') {
-      if (!confirm(`Eliminare definitivamente la recensione "${r.product_name}"?\nL'operazione non si può annullare.`)) return;
+    if (btn.dataset.act === 'delete' || btn.dataset.act === 'restore') {
+      const del = btn.dataset.act === 'delete';
+      if (del && !confirm(`Spostare nel cestino la recensione "${r.product_name}"?\nSparirà dal sito, ma potrai ripristinarla dal cestino.`)) return;
+      const { error } = await db.from('product_reviews').update({ deleted_at: del ? new Date().toISOString() : null }).eq('id', r.id);
+      if (error) { notice('Operazione non riuscita: ' + error.message + (/deleted_at/.test(error.message) ? MIGRATION_HINT : ''), 'error'); return; }
+      notice(del ? 'Recensione spostata nel cestino.' : 'Recensione ripristinata.');
+      loadList();
+    }
+    if (btn.dataset.act === 'purge') {
+      if (!confirm(`Eliminare DEFINITIVAMENTE "${r.product_name}" e le sue foto?\nL'operazione non si può annullare.`)) return;
+      if (!confirm('Confermi? Ti consigliamo di scaricare prima un backup.')) return;
       const { error } = await db.from('product_reviews').delete().eq('id', r.id);
       if (error) { notice('Eliminazione non riuscita: ' + error.message, 'error'); return; }
-      await removeFiles(r.images || []);
-      notice('Recensione eliminata.');
+      await removeFiles([...(r.images || []), r.thumb_url].filter(Boolean));
+      notice('Recensione eliminata definitivamente.');
       loadList();
     }
   });
@@ -161,7 +182,8 @@
     $('videoHint').textContent = url && !id ? '⚠ Link non riconosciuto: incolla il link di un video YouTube (es. youtube.com/watch?v=… oppure youtu.be/…).' : '';
     $('videoHint').classList.toggle('bad', !!(url && !id));
     $('videoPreview').hidden = !id;
-    $('videoPreview').innerHTML = id ? `<div class="yt-frame"><iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0" title="Anteprima video" allowfullscreen></iframe></div>` : '';
+    $('videoPreview').innerHTML = id ? '<div class="yt-frame" id="videoFrame"></div>' : '';
+    if (id) window.VIConsent.frame($('videoFrame'), { src: `https://www.youtube-nocookie.com/embed/${id}?rel=0`, title: 'Anteprima video', label: '▶ Mostra anteprima', service: 'YouTube (Google)', privacyHref: '../privacy.html', allow: 'encrypted-media; picture-in-picture' });
   }
   let vt;
   $('fVideo').addEventListener('input', () => { clearTimeout(vt); vt = setTimeout(updateVideo, 300); });
@@ -207,17 +229,17 @@
     renderPhotos();
   });
 
-  // Ridimensiona nel browser (lato lungo max 1600px) e converte in JPEG.
-  async function resize(file) {
+  // Ridimensiona nel browser e converte in JPEG (foto: 1200px q.0,8 – miniatura: 480px q.0,75).
+  async function resize(file, side = MAX_SIDE, quality = 0.8) {
     const bmp = await createImageBitmap(file);
-    const k = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+    const k = Math.min(1, side / Math.max(bmp.width, bmp.height));
     const c = document.createElement('canvas');
     c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
     const ctx = c.getContext('2d');
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
     ctx.drawImage(bmp, 0, 0, c.width, c.height);
-    const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.85));
-    return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+    const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', quality));
+    return new File([blob], (file.name || 'foto').replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
   }
 
   const pathFromUrl = (url) => {
@@ -260,16 +282,30 @@
     try {
       const slug = editing ? editing.slug : await uniqueSlug(slugify(`${$('fBrand').value} ${name}`) || slugify(name) || 'prodotto');
 
-      // Carica le foto nuove
       const uploaded = [];
-      const images = [];
-      for (const p of photos) {
-        if (p.url) { images.push(p.url); continue; }
-        const path = `${slug}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-        const { error } = await db.storage.from(BUCKET).upload(path, p.file, { contentType: 'image/jpeg', upsert: false });
+      const upload = async (file, suffix = '') => {
+        const path = `${slug}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}${suffix}.jpg`;
+        const { error } = await db.storage.from(BUCKET).upload(path, file, { contentType: 'image/jpeg', upsert: false });
         if (error) throw new Error('caricamento foto non riuscito (' + error.message + ')');
         const url = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
-        uploaded.push(url); images.push(url);
+        uploaded.push(url);
+        return url;
+      };
+
+      // Carica le foto nuove
+      const images = [];
+      for (const p of photos) images.push(p.url || await upload(p.file));
+
+      // Miniatura della copertina (prima foto): rigenerata solo se la copertina è cambiata
+      let thumb = null;
+      const oldThumb = editing ? editing.thumb_url || null : null;
+      if (photos.length) {
+        const first = photos[0];
+        if (first.url && editing && editing.images && editing.images[0] === first.url && oldThumb) thumb = oldThumb;
+        else {
+          const src = first.file || await (await fetch(first.url)).blob();
+          thumb = await upload(await resize(src, THUMB_SIDE, 0.75), '-thumb');
+        }
       }
 
       const row = {
@@ -284,6 +320,7 @@
         body: $('fBody').value.trim(),
         video_url: video || null,
         images,
+        thumb_url: thumb,
         available: $('fAvailable').checked,
         published: $('fPublished').checked,
       };
@@ -292,9 +329,9 @@
         ? db.from('product_reviews').update(row).eq('id', editing.id)
         : db.from('product_reviews').insert(row);
       const { error } = await q;
-      if (error) { await removeFiles(uploaded); throw new Error(error.message); }
+      if (error) { await removeFiles(uploaded); throw new Error(error.message + (/thumb_url|deleted_at/.test(error.message) ? MIGRATION_HINT : '')); }
 
-      await removeFiles(removedUrls);
+      await removeFiles([...removedUrls, ...(oldThumb && oldThumb !== thumb ? [oldThumb] : [])]);
       photos.forEach((p) => p.preview && URL.revokeObjectURL(p.preview));
       dirty = false;
       notice(editing ? 'Recensione aggiornata.' : 'Recensione pubblicata!');
@@ -306,6 +343,34 @@
       $('saveBtn').disabled = false;
       $('saveBtn').textContent = 'Salva recensione';
     }
+  });
+
+  // ---------------- Backup ----------------
+  const BACKUP_KEY = 'vi-last-backup';
+  function renderBackupInfo() {
+    let last = null;
+    try { last = localStorage.getItem(BACKUP_KEY); } catch (e) {}
+    const days = last ? Math.floor((Date.now() - Number(last)) / 864e5) : null;
+    $('backupInfo').textContent = last ? `Ultimo backup da questo dispositivo: ${new Date(Number(last)).toLocaleDateString('it-IT')}${days > 30 ? ' – è ora di farne uno nuovo!' : ''}` : 'Nessun backup scaricato da questo dispositivo.';
+    $('backupInfo').classList.toggle('bad', !last || days > 30);
+  }
+  $('backupBtn').addEventListener('click', async () => {
+    const { data, error } = await db.rpc('export_reviews');
+    if (error) { notice('Backup non riuscito: ' + error.message + (/export_reviews/.test(error.message) ? MIGRATION_HINT : ''), 'error'); return; }
+    const payload = {
+      sito: 'Vapor Inside', esportato_il: new Date().toISOString(), recensioni: data.length,
+      foto: [...new Set(data.flatMap((r) => [...(r.images || []), r.thumb_url].filter(Boolean)))],
+      autori: labels, dati: data,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `backup-recensioni-vaporinside-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    try { localStorage.setItem(BACKUP_KEY, String(Date.now())); } catch (e) {}
+    renderBackupInfo();
+    notice(`Backup scaricato: ${data.length} recensioni.`);
   });
 
   window.addEventListener('beforeunload', (e) => { if (dirty && !$('formView').hidden) { e.preventDefault(); e.returnValue = ''; } });

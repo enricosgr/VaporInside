@@ -64,35 +64,43 @@
 })();
 
 // ---- YouTube: ultimo video in evidenza + carosello ----
-(async () => {
-  if (!document.getElementById('ytPlayer')) return;
-  // 1) dal vivo: chiede a YouTube gli ultimi video a ogni visita (nessun redeploy necessario)
+// Senza consenso: elenco dalla copia salvata, nessuna miniatura/video da YouTube.
+// Con consenso: elenco dal vivo (API YouTube), miniature e player.
+const VALID_YT = /^[\w-]{11}$/;
+async function initVideos() {
+  const player = document.getElementById('ytPlayer');
+  if (!player) return;
+  const consent = !!(window.VIConsent && window.VIConsent.has());
+
   const live = async () => {
     const { ytKey, ytChannel } = window.VI_CONFIG || {};
-    if (!ytKey || !ytChannel) return [];
+    if (!consent || !ytKey || !ytChannel) return [];
     const url = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=15&playlistId=UU${ytChannel.slice(2)}&key=${ytKey}`;
     const j = await (await fetch(url)).json();
     if (j.error) throw new Error(j.error.message);
     return (j.items || []).map(({ snippet: s }) => ({ id: s.resourceId && s.resourceId.videoId, title: s.title, published: s.publishedAt }))
-      .filter((v) => v.id && v.title !== 'Private video' && v.title !== 'Deleted video');
+      .filter((v) => v.title !== 'Private video' && v.title !== 'Deleted video');
   };
-  // 2) riserva: la copia salvata dalla GitHub Action
   const saved = async () => ((await (await fetch('data/videos.json', { cache: 'no-cache' })).json()).videos || []);
 
   let videos = [];
   try { videos = await live(); } catch (e) { console.warn('YouTube live non disponibile:', e.message); }
   if (!videos.length) { try { videos = await saved(); } catch (e) {} }
+  videos = videos.filter((v) => v && VALID_YT.test(v.id) && v.title);
   if (!videos.length) return;
 
-  const player = document.getElementById('ytPlayer');
   const title = document.getElementById('ytTitle');
   const date = document.getElementById('ytDate');
   const badge = document.getElementById('ytBadge');
   const fmt = (d) => new Date(d).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
-  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const show = (v, autoplay) => {
-    player.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${v.id}?rel=0${autoplay ? '&autoplay=1' : ''}" title="${esc(v.title)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+    window.VIConsent.frame(player, {
+      src: `https://www.youtube-nocookie.com/embed/${v.id}?rel=0${autoplay ? '&autoplay=1' : ''}`,
+      title: v.title, label: '▶ Guarda il video', service: 'YouTube (Google)',
+      allow: 'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture',
+    });
     title.textContent = v.title;
     date.textContent = 'Pubblicato il ' + fmt(v.published);
     badge.hidden = v !== videos[0];
@@ -102,64 +110,70 @@
   const track = document.getElementById('track');
   track.innerHTML = videos.map((v) => `
     <li><button type="button" class="vcard" data-id="${v.id}">
-      <span class="thumb"><img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy"></span>
+      <span class="thumb">${consent ? `<img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy">` : '<span class="thumb-ph" aria-hidden="true">▶</span>'}</span>
       <span class="vt">${esc(v.title)}</span>
-      <time datetime="${v.published}">${fmt(v.published)}</time>
+      <time datetime="${esc(v.published)}">${fmt(v.published)}</time>
     </button></li>`).join('');
-  track.addEventListener('click', (e) => {
+  track.onclick = (e) => {
     const c = e.target.closest('.vcard');
     if (!c) return;
     show(videos.find((v) => v.id === c.dataset.id), true);
     player.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  });
-  document.querySelectorAll('#carousel .cbtn').forEach((b) => b.addEventListener('click', () => {
+  };
+  document.querySelectorAll('#carousel .cbtn').forEach((b) => { b.onclick = () => {
     track.scrollBy({ left: Number(b.dataset.dir) * track.clientWidth * 0.9, behavior: 'smooth' });
-  }));
+  }; });
 
   show(videos[0], false);
   document.getElementById('carousel').hidden = videos.length < 2;
-})();
+}
+initVideos();
+// Dopo il consenso: elenco aggiornato dal vivo e miniature
+document.addEventListener('vi-consent', () => setTimeout(initVideos, 0), { once: true });
 
-// ---- Recensioni Google + dati di contatto ----
+// ---- Mappa (solo dopo consenso) + recensioni clienti + dati di contatto ----
 (async () => {
-  if (!document.getElementById('gRating')) return;
-  let g;
-  try { g = await (await fetch('data/reviews.json', { cache: 'no-cache' })).json(); } catch (e) { return; }
-  if (!g || !g.placeId) return;
   const $ = (id) => document.getElementById(id);
-  const esc = (s = '') => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const stars = (r) => `<span class="stars" aria-label="${r} su 5"><span>★★★★★</span><span class="fill" style="width:${(r / 5) * 100}%">★★★★★</span></span>`;
+  if (!$('gRating')) return;
+  let g = {};
+  try { g = (await (await fetch('data/reviews.json', { cache: 'no-cache' })).json()) || {}; } catch (e) {}
+  const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const stars = (r) => `<span class="stars" role="img" aria-label="${Number(r)} su 5"><span>★★★★★</span><span class="fill" style="width:${(Number(r) / 5) * 100}%">★★★★★</span></span>`;
+  const safeUrl = (u) => (/^https:\/\//.test(String(u || '')) ? u : '');
+
+  const q = encodeURIComponent([g.name || 'Vapor Inside', g.address || 'Castelfranco Veneto'].join(', '));
+  window.VIConsent.frame($('cMap'), {
+    src: `https://www.google.com/maps?q=${q}&z=17&output=embed`,
+    title: 'Mappa Vapor Inside', label: '📍 Mostra la mappa', service: 'Google Maps',
+  });
+  if (!g.placeId) return;
 
   if (g.rating) {
-    $('gRating').textContent = g.rating.toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    $('gStars').querySelector('.fill').style.width = (g.rating / 5) * 100 + '%';
-    $('gCount').textContent = `Media su ${g.count} recensioni`;
+    $('gRating').textContent = Number(g.rating).toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    $('gStars').querySelector('.fill').style.width = (Number(g.rating) / 5) * 100 + '%';
+    $('gCount').textContent = `Media su ${Number(g.count)} recensioni`;
   }
-  if (g.reviewUrl) $('gWrite').href = g.reviewUrl;
-  if (g.url) $('gAll').href = g.url;
+  if (safeUrl(g.reviewUrl)) $('gWrite').href = g.reviewUrl;
+  if (safeUrl(g.url)) $('gAll').href = g.url;
 
   // Contatti
   if (g.address) $('cAddr').textContent = g.address;
-  if (g.phone) $('cPhone').innerHTML = `<a href="tel:${g.phone.replace(/\s/g, '')}">${esc(g.phone)}</a>`;
-  if (g.hours.length) $('cHours').innerHTML = '<ul class="hours">' + g.hours.map((h) => {
-    const [d, ...t] = h.split(': ');
+  if (g.phone && /^[\d +]+$/.test(g.phone)) $('cPhone').innerHTML = `<a href="tel:${g.phone.replace(/\s/g, '')}">${esc(g.phone)}</a>`;
+  if (g.hours && g.hours.length) $('cHours').innerHTML = '<ul class="hours">' + g.hours.map((h) => {
+    const [d, ...t] = String(h).split(': ');
     return `<li><b>${esc(d)}</b><span>${esc(t.join(': '))}</span></li>`;
   }).join('') + '</ul>';
-  const q = encodeURIComponent([g.name || 'Vapor Inside', g.address || 'Castelfranco Veneto'].join(', '));
-  $('cMap').src = `https://www.google.com/maps?q=${q}&z=17&output=embed`;
 
-  // Carosello: recensioni Google, altrimenti quelle inserite a mano in data/reviews-manual.json
-  let reviews = g.reviews || [];
-  if (!reviews.length) {
-    try { reviews = (await (await fetch('data/reviews-manual.json', { cache: 'no-cache' })).json()).reviews || []; } catch (e) {}
-  }
-  const list = reviews.filter((r) => r.rating >= 4);
+  // Carosello: recensioni scelte a mano in data/reviews-manual.json
+  let reviews = [];
+  try { reviews = (await (await fetch('data/reviews-manual.json', { cache: 'no-cache' })).json()).reviews || []; } catch (e) {}
+  const list = reviews.filter((r) => Number(r.rating) >= 4 && r.text);
   if (!list.length) return;
   $('rTrack').innerHTML = list.map((r) => `
     <li><article class="rcard">
       <div class="rhead">
-        ${r.photo ? `<img src="${esc(r.photo)}" alt="" width="44" height="44" loading="lazy" referrerpolicy="no-referrer">` : `<span class="avatar">${esc((r.author || '?')[0].toUpperCase())}</span>`}
-        <div><a href="${esc(r.authorUrl || g.url)}" target="_blank" rel="noopener" class="rname">${esc(r.author)}</a><small>${esc(r.when || '')}</small></div>
+        <span class="avatar">${esc((r.author || '?')[0].toUpperCase())}</span>
+        <div>${safeUrl(g.url) ? `<a href="${esc(g.url)}" target="_blank" rel="noopener" class="rname">${esc(r.author)}</a>` : `<span class="rname">${esc(r.author)}</span>`}<small>${esc(r.when || '')}</small></div>
       </div>
       ${stars(r.rating)}
       <p>${esc(r.text)}</p>

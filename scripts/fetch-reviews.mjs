@@ -1,4 +1,4 @@
-// Scarica scheda Google (valutazione, recensioni, indirizzo, orari) tramite Places API (New)
+// Scarica la scheda Google (valutazione media, indirizzo, telefono, orari) tramite Places API (New)
 // e la salva in data/reviews.json. Richiede il secret GOOGLE_PLACES_API_KEY.
 import { writeFileSync, existsSync } from 'node:fs';
 
@@ -25,14 +25,12 @@ async function placeId() {
 try {
   if (!KEY) throw new Error('GOOGLE_PLACES_API_KEY non impostata');
   const id = await placeId();
-  const fields = 'id,displayName,rating,userRatingCount,reviews,googleMapsUri,formattedAddress,nationalPhoneNumber,regularOpeningHours.weekdayDescriptions';
+  const fields = 'id,displayName,rating,userRatingCount,googleMapsUri,formattedAddress,nationalPhoneNumber,regularOpeningHours.weekdayDescriptions';
   const r = await fetch(`https://places.googleapis.com/v1/places/${id}?languageCode=it`, {
     headers: { ...REF, 'X-Goog-Api-Key': KEY, 'X-Goog-FieldMask': fields },
   });
   const p = await r.json();
   if (p.error) throw new Error(p.error.message);
-  console.log(`Recensioni ricevute da Google: ${p.reviews?.length ?? 'nessun campo reviews'}`);
-  if (p.reviews?.[0]) console.log('Esempio campi recensione:', Object.keys(p.reviews[0]).join(', '));
   const out = {
     placeId: p.id,
     name: p.displayName?.text,
@@ -44,17 +42,9 @@ try {
     phone: p.nationalPhoneNumber,
     hours: p.regularOpeningHours?.weekdayDescriptions || [],
     updated: new Date().toISOString(),
-    reviews: (p.reviews || []).map((v) => ({
-      author: v.authorAttribution?.displayName,
-      authorUrl: v.authorAttribution?.uri,
-      photo: v.authorAttribution?.photoUri,
-      rating: v.rating,
-      text: v.text?.text || v.originalText?.text || '',
-      when: v.relativePublishTimeDescription,
-    })).filter((v) => v.text),
   };
   writeFileSync(OUT, JSON.stringify(out, null, 2));
-  console.log(`Salvate ${out.reviews.length} recensioni (media ${out.rating}, totale ${out.count})`);
+  console.log(`Scheda Google aggiornata (media ${out.rating}, ${out.count} recensioni)`);
 } catch (err) {
   console.warn('Aggiornamento recensioni fallito:', err.message);
   if (!existsSync(OUT)) writeFileSync(OUT, '{}');

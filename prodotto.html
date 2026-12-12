@@ -2,6 +2,7 @@
 <html lang="it">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://pgqnfxzyskinenczyars.supabase.co; connect-src 'self' https://pgqnfxzyskinenczyars.supabase.co https://www.googleapis.com; frame-src https://www.youtube-nocookie.com https://www.google.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Recensione | Vapor Inside</title>
   <meta name="description" content="Recensione prodotto di Vapor Inside, Castelfranco Veneto.">
@@ -10,9 +11,6 @@
   <meta property="og:description" content="Recensione prodotto di Vapor Inside, Castelfranco Veneto.">
   <meta property="og:image" content="assets/logo.png">
   <link rel="icon" href="assets/logo.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="subpage">
@@ -66,12 +64,14 @@
     <div class="container">
       <p>© <span id="year"></span> Vapor Inside · Castelfranco Veneto (TV)</p>
       <p class="small">Vendita riservata ai maggiorenni. I prodotti contenenti nicotina creano dipendenza.</p>
+      <p class="small"><a href="privacy.html">Privacy e cookie</a></p>
     </div>
   </footer>
 
   <script src="js/config.js"></script>
   <script src="js/vendor/supabase-js-2.45.4.js"></script>
   <script src="js/reviews-common.js"></script>
+  <script src="js/consent.js"></script>
   <script src="js/main.js"></script>
   <script src="js/review-detail.js"></script>
 </body>

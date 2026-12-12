@@ -46,7 +46,10 @@
   const paragraphs = (t = '') => String(t).trim().split(/\n\s*\n/).filter(Boolean)
     .map((p) => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
 
-  const cover = (r) => (r.images && r.images[0]) || (youtubeId(r.video_url) ? `https://i.ytimg.com/vi/${youtubeId(r.video_url)}/hqdefault.jpg` : '');
+  // Copertina: miniatura leggera se c'è, poi la prima foto; la miniatura YouTube solo con il consenso del visitatore.
+  const hasConsent = () => !!(window.VIConsent && window.VIConsent.has());
+  const cover = (r) => r.thumb_url || (r.images && r.images[0])
+    || (youtubeId(r.video_url) && hasConsent() ? `https://i.ytimg.com/vi/${youtubeId(r.video_url)}/hqdefault.jpg` : '');
 
   const hasConfig = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
   const hasLib = !!window.supabase;

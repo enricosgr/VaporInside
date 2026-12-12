@@ -1,3 +1,10 @@
+/* Font ospitati sul sito (nessuna richiesta a Google Fonts) – licenza SIL OFL, vedi assets/fonts/ */
+@font-face { font-family: "Bebas Neue"; font-style: normal; font-weight: 400; font-display: swap; src: url("../assets/fonts/bebas-neue-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Outfit"; font-style: normal; font-weight: 300; font-display: swap; src: url("../assets/fonts/outfit-latin-300-normal.woff2") format("woff2"); }
+@font-face { font-family: "Outfit"; font-style: normal; font-weight: 400; font-display: swap; src: url("../assets/fonts/outfit-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Outfit"; font-style: normal; font-weight: 600; font-display: swap; src: url("../assets/fonts/outfit-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Outfit"; font-style: normal; font-weight: 800; font-display: swap; src: url("../assets/fonts/outfit-latin-800-normal.woff2") format("woff2"); }
+
 :root {
   --black: #0a0a0a;
   --black-2: #141414;
@@ -518,3 +525,34 @@ body.admin { min-height: 100vh; background: radial-gradient(ellipse at 90% 0%, r
   .admin-row-actions { width: 100%; }
   .form-actions .btn { flex: 1; }
 }
+
+/* ---------------- Contenuti esterni solo dopo consenso ---------------- */
+.map-frame { width: 100%; height: 100%; min-height: 340px; }
+.map-frame iframe { width: 100%; height: 100%; min-height: 340px; border: 0; filter: grayscale(1) invert(.9) contrast(.9); }
+.consent-box {
+  width: 100%; height: 100%; min-height: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; padding: 24px; text-align: center;
+  background: radial-gradient(circle at center, rgba(227,6,19,.22), transparent 65%), #050505;
+}
+.yt-frame .consent-box { aspect-ratio: 16 / 9; }
+.map-frame .consent-box { min-height: 340px; }
+.consent-box p { margin: 0; max-width: 420px; font-size: .85rem; color: var(--grey); line-height: 1.5; }
+.consent-box a { color: #ddd; text-decoration: underline; }
+.yt-frame > iframe { width: 100%; height: 100%; border: 0; }
+.thumb-ph { width: 100%; height: 100%; display: grid; place-items: center; font-size: 2.2rem; color: var(--red);
+  background: radial-gradient(circle at center, rgba(227,6,19,.3), #000 70%); }
+
+/* ---------------- Admin: backup e cestino ---------------- */
+.admin-head-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.backup-info { margin: -10px 0 22px; }
+.trash-toggle { padding: 0 6px; }
+.trash-toggle small { color: var(--grey); }
+.footer a { color: #ddd; text-decoration: underline; text-underline-offset: 3px; }
+.footer a:hover { color: var(--red); }
+
+/* Pagine testuali (privacy) */
+.legal { max-width: 820px; }
+.legal h2 { font-size: clamp(1.8rem, 4vw, 2.3rem); margin-top: 1.6em; }
+.legal p, .legal li { color: #e0e0e0; }
+.legal a { color: #fff; text-decoration: underline; text-decoration-color: var(--red); text-underline-offset: 3px; }
+.legal ul { padding-left: 1.2em; }
