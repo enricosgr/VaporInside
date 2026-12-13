@@ -556,3 +556,11 @@ body.admin { min-height: 100vh; background: radial-gradient(ellipse at 90% 0%, r
 .legal p, .legal li { color: #e0e0e0; }
 .legal a { color: #fff; text-decoration: underline; text-decoration-color: var(--red); text-underline-offset: 3px; }
 .legal ul { padding-left: 1.2em; }
+
+/* Finestra 18 anni: due scelte con la stessa evidenza */
+.age-box { max-width: 480px; }
+.age-actions .btn { flex: 1 1 200px; }
+.age-note { margin: 18px 0 0; font-size: .82rem; line-height: 1.5; }
+.age-note a, .age-exit { color: #ddd; text-decoration: underline; text-underline-offset: 3px; }
+.age-exit { display: inline-block; margin-top: 14px; font-size: .9rem; color: var(--grey); }
+.age-exit:hover, .age-note a:hover { color: var(--red); }

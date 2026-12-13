@@ -1,14 +1,18 @@
 (() => {
-  // Age gate
+  // Verifica età + scelta sui contenuti di terze parti (due pulsanti con la stessa evidenza)
   const gate = document.getElementById('ageGate');
-  let ok = !gate;
+  let ok = false;
   try { ok = localStorage.getItem('vi-age-ok') === '1'; } catch (e) {}
-  if (!ok) {
+  if (gate && !ok) {
     gate.hidden = false;
-    document.getElementById('ageYes').addEventListener('click', () => {
+    const close = (acceptAll) => {
       try { localStorage.setItem('vi-age-ok', '1'); } catch (e) {}
       gate.hidden = true;
-    });
+      // «Accetto tutto»: consenso a Google Maps e YouTube, i riquadri della pagina si caricano subito
+      if (acceptAll && window.VIConsent) window.VIConsent.give();
+    };
+    document.getElementById('ageAll').addEventListener('click', () => close(true));
+    document.getElementById('ageYes').addEventListener('click', () => close(false));
   }
 
   // Nav background on scroll
