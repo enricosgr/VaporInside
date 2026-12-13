@@ -25,7 +25,6 @@
     return;
   }
 
-  let labels = {};        // user_id → nome admin
   let reviews = [];       // elenco completo
   let editing = null;     // recensione in modifica (null = nuova)
   let photos = [];        // [{ url } | { file, preview }]
@@ -42,9 +41,9 @@
       fail('loginError', 'Accesso non autorizzato.');
       return;
     }
-    const { data: l } = await db.rpc('admin_labels');
-    labels = Object.fromEntries((l || []).map((x) => [x.user_id, x.label]));
-    $('userName').textContent = labels[session.user.id] || session.user.email;
+    // Nome dell'amministratore: ognuno può leggere solo la propria riga della tabella admins
+    const { data: me } = await db.from('admins').select('label').eq('user_id', session.user.id).maybeSingle();
+    $('userName').textContent = (me && me.label) || session.user.email;
     $('userBox').hidden = false;
     await loadList();
     show('listView');
@@ -61,13 +60,13 @@
     enter(data.session);
   });
 
-  $('logout').addEventListener('click', async () => { await db.auth.signOut(); labels = {}; enter(null); });
+  $('logout').addEventListener('click', async () => { await db.auth.signOut(); enter(null); });
 
   // ---------------- Elenco ----------------
   $('filterCat').innerHTML += CATEGORIES.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
   $('fCategory').innerHTML = '<option value="">Scegli…</option>' + CATEGORIES.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
 
-  const who = (id) => labels[id] || '—';
+  const who = (name) => name || '—';
   const when = (d) => new Date(d).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
 
   async function loadList() {
@@ -92,7 +91,7 @@
           ${r.deleted_at ? `<span class="tag tag-no">Nel cestino dal ${when(r.deleted_at)}</span>` : r.published ? '' : '<span class="tag tag-no">Bozza</span>'}
           <h2>${esc(r.product_name)} ${r.brand ? `<small>${esc(r.brand)}</small>` : ''}</h2>
           <div class="admin-row-meta">${stars(r.rating)} ${r.price != null ? price(r.price) : ''} ${r.video_url ? '· ▶ video' : ''} ${(r.images || []).length ? `· ${r.images.length} foto` : ''}</div>
-          <p class="admin-row-by">Scritta da ${esc(who(r.created_by))} il ${when(r.created_at)} · ultima modifica di ${esc(who(r.updated_by))} il ${when(r.updated_at)}</p>
+          <p class="admin-row-by">Scritta da ${esc(who(r.created_by_name))} il ${when(r.created_at)} · ultima modifica di ${esc(who(r.updated_by_name))} il ${when(r.updated_at)}</p>
         </div>
         <div class="admin-row-actions">${r.deleted_at ? `
           <button type="button" class="btn btn-ghost btn-sm" data-act="restore">Ripristina</button>
@@ -118,7 +117,7 @@
       const del = btn.dataset.act === 'delete';
       if (del && !confirm(`Spostare nel cestino la recensione "${r.product_name}"?\nSparirà dal sito, ma potrai ripristinarla dal cestino.`)) return;
       const { error } = await db.from('product_reviews').update({ deleted_at: del ? new Date().toISOString() : null }).eq('id', r.id);
-      if (error) { notice('Operazione non riuscita: ' + error.message + (/deleted_at/.test(error.message) ? MIGRATION_HINT : ''), 'error'); return; }
+      if (error) { notice('Operazione non riuscita: ' + error.message + (error.code === '42703' || error.code === 'PGRST204' || /deleted_at/.test(error.message) ? MIGRATION_HINT : ''), 'error'); return; }
       notice(del ? 'Recensione spostata nel cestino.' : 'Recensione ripristinata.');
       loadList();
     }
@@ -329,7 +328,7 @@
         ? db.from('product_reviews').update(row).eq('id', editing.id)
         : db.from('product_reviews').insert(row);
       const { error } = await q;
-      if (error) { await removeFiles(uploaded); throw new Error(error.message + (/thumb_url|deleted_at/.test(error.message) ? MIGRATION_HINT : '')); }
+      if (error) { await removeFiles(uploaded); throw new Error(error.message + (error.code === '42703' || error.code === 'PGRST204' || /thumb_url|deleted_at|_by_name/.test(error.message) ? MIGRATION_HINT : '')); }
 
       await removeFiles([...removedUrls, ...(oldThumb && oldThumb !== thumb ? [oldThumb] : [])]);
       photos.forEach((p) => p.preview && URL.revokeObjectURL(p.preview));
@@ -355,12 +354,13 @@
     $('backupInfo').classList.toggle('bad', !last || days > 30);
   }
   $('backupBtn').addEventListener('click', async () => {
-    const { data, error } = await db.rpc('export_reviews');
-    if (error) { notice('Backup non riuscito: ' + error.message + (/export_reviews/.test(error.message) ? MIGRATION_HINT : ''), 'error'); return; }
+    // Per un amministratore la lettura restituisce tutto: pubblicate, bozze e cestino
+    const { data, error } = await db.from('product_reviews').select('*').order('created_at');
+    if (error) { notice('Backup non riuscito: ' + error.message, 'error'); return; }
     const payload = {
       sito: 'Vapor Inside', esportato_il: new Date().toISOString(), recensioni: data.length,
       foto: [...new Set(data.flatMap((r) => [...(r.images || []), r.thumb_url].filter(Boolean)))],
-      autori: labels, dati: data,
+      dati: data,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
